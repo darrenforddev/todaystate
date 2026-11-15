@@ -633,7 +633,7 @@ export default function MBIEPage() {
                               key={strength}
                               className="text-sm leading-6 text-slate-400"
                             >
-                              • {strength}
+                              â€¢ {strength}
                             </li>
                           ))}
                         </ul>
@@ -652,7 +652,7 @@ export default function MBIEPage() {
                               key={weakness}
                               className="text-sm leading-6 text-slate-400"
                             >
-                              • {weakness}
+                              â€¢ {weakness}
                             </li>
                           ))}
                         </ul>
@@ -671,7 +671,7 @@ export default function MBIEPage() {
                               key={warning}
                               className="text-sm leading-6 text-slate-400"
                             >
-                              • {warning}
+                              â€¢ {warning}
                             </li>
                           ))}
                         </ul>
@@ -736,7 +736,7 @@ export default function MBIEPage() {
         {outcomesLoading && (
           <div className="rounded-3xl border border-cyan-400/20 bg-[#0a1626] p-8">
             <p className="text-sm text-slate-400">
-              Loading persistent outcome history…
+              Loading persistent outcome historyâ€¦
             </p>
           </div>
         )}
@@ -779,7 +779,8 @@ export default function MBIEPage() {
         )}
       </section>
 
-      {!outcomesLoading && !outcomesError && (
+      {!outcomesError &&
+        (!outcomesLoading || outcomeRecords.length > 0) && (
         <AutomaticOutcomeProcessorPanel
           records={outcomeRecords}
           asOfDate={asOfDate}

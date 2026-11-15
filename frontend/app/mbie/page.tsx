@@ -11,6 +11,7 @@ import OutcomeHistory from "@/components/outcomes/OutcomeHistory";
 import OutcomeTimeline from "@/components/outcomes/OutcomeTimeline";
 import SelectionApprovalPanel from "@/components/outcomes/SelectionApprovalPanel";
 import OutcomeReviewPanel from "@/components/outcomes/OutcomeReviewPanel";
+import AutomaticOutcomeProcessorPanel from "@/components/outcomes/AutomaticOutcomeProcessorPanel";
 
 import type { SelectionOutcomeRecord } from "@/engine/outcomes/types";
 
@@ -38,6 +39,8 @@ const confidenceThemeOptions = themes.map(({ id, name }) => ({
 }));
 
 export default function MBIEPage() {
+  const asOfDate = new Date().toISOString().slice(0, 10);
+
   const [outcomeRecords, setOutcomeRecords] = useState<
     SelectionOutcomeRecord[]
   >([]);
@@ -777,9 +780,17 @@ export default function MBIEPage() {
       </section>
 
       {!outcomesLoading && !outcomesError && (
+        <AutomaticOutcomeProcessorPanel
+          records={outcomeRecords}
+          asOfDate={asOfDate}
+          onProcessed={loadOutcomeRecords}
+        />
+      )}
+
+      {!outcomesLoading && !outcomesError && (
         <OutcomeReviewPanel
           records={outcomeRecords}
-          asOfDate={new Date().toISOString().slice(0, 10)}
+          asOfDate={asOfDate}
           onReviewSaved={loadOutcomeRecords}
         />
       )}

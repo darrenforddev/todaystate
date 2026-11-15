@@ -13,6 +13,10 @@ import type {
   SelectionSnapshot,
 } from "./types";
 
+import type {
+  OutcomeReviewResult,
+} from "./outcomeReview";
+
 interface SelectionSnapshotRow {
   selection_id: string;
   company_id: string;
@@ -528,6 +532,36 @@ export async function saveHorizonOutcome(
         EXCLUDED.status,
       updated_at = now();
   `;
+}
+
+export async function saveCalculatedOutcomeIfPending(
+  review: OutcomeReviewResult,
+): Promise<boolean> {
+  const updatedRows = await sql`
+    UPDATE selection_horizon_outcomes
+    SET
+      company_price =
+        ${review.companyReviewPrice},
+      benchmark_price =
+        ${review.benchmarkReviewPrice},
+      company_return =
+        ${review.companyReturn},
+      benchmark_return =
+        ${review.benchmarkReturn},
+      relative_return =
+        ${review.relativeReturn},
+      status =
+        ${review.status},
+      updated_at = now()
+    WHERE selection_id =
+      ${review.selectionId}
+      AND horizon =
+        ${review.horizon}
+      AND status = 'pending'
+    RETURNING selection_id;
+  `;
+
+  return updatedRows.length === 1;
 }
 
 export async function saveOutcomeExplanation(

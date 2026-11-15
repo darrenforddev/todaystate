@@ -6,6 +6,7 @@ import {
 } from "vitest";
 
 import {
+  assertComparableOutcomePrice,
   processDueOutcomes,
   type DueOutcomeProcessorDependencies,
 } from "./dueOutcomeProcessor";
@@ -75,6 +76,44 @@ function buildDependencies(
 }
 
 describe("processDueOutcomes", () => {
+  it("rejects an implausible live-to-entry price scale", () => {
+    expect(() =>
+      assertComparableOutcomePrice("NXT", 100, 15_355),
+    ).toThrow("not comparable with entry price");
+
+    expect(() =>
+      assertComparableOutcomePrice("NXT", 100, 153.55),
+    ).not.toThrow();
+  });
+
+  it("does not save a result when a fetched price has an implausible scale", async () => {
+    const record = buildRecord({
+      selectionId: "demo-scale",
+      measurementDate: "2026-10-01",
+    });
+    const dependencies = buildDependencies([record]);
+
+    dependencies.loadPrice = vi.fn().mockImplementation(
+      async (identity: { ticker: string }) => ({
+        close: identity.ticker === "SPY" ? 105 : 15_355,
+        marketDate: "2026-10-01",
+        providerName: "Test provider",
+      }),
+    );
+
+    const summary = await processDueOutcomes(
+      { asOfDate: "2026-11-15", limit: 20 },
+      dependencies,
+    );
+
+    expect(summary.completedCount).toBe(0);
+    expect(summary.failedCount).toBe(1);
+    expect(summary.items[0].message).toContain(
+      "not comparable with entry price",
+    );
+    expect(dependencies.saveReview).not.toHaveBeenCalled();
+  });
+
   it("processes only pending outcomes due by the as-of date", async () => {
     const due = buildRecord({
       selectionId: "due",

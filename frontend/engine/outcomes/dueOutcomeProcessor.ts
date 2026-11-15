@@ -23,6 +23,27 @@ export interface DueOutcomePrice {
   providerName: string;
 }
 
+const MIN_COMPARABLE_PRICE_RATIO = 0.1;
+const MAX_COMPARABLE_PRICE_RATIO = 10;
+
+export function assertComparableOutcomePrice(
+  ticker: string,
+  entryPrice: number,
+  reviewPrice: number,
+): void {
+  const ratio = reviewPrice / entryPrice;
+
+  if (
+    !Number.isFinite(ratio) ||
+    ratio < MIN_COMPARABLE_PRICE_RATIO ||
+    ratio > MAX_COMPARABLE_PRICE_RATIO
+  ) {
+    throw new Error(
+      `Automatic processing stopped because ${ticker} review price ${reviewPrice} is not comparable with entry price ${entryPrice}. Check price units, corporate actions, or demonstration data before completing this outcome manually.`,
+    );
+  }
+}
+
 export interface DueOutcomeProcessorDependencies {
   loadRecords: () => Promise<SelectionOutcomeRecord[]>;
   loadPrice: (
@@ -229,6 +250,21 @@ export async function processDueOutcomes(
       const benchmarkPrice = await loadPrice(
         benchmarkIdentity,
         outcome.measurementDate,
+      );
+
+      assertComparableOutcomePrice(
+        selection.ticker,
+        selection.entryPrice,
+        companyPrice.close,
+      );
+
+      assertComparableOutcomePrice(
+        requireText(
+          selection.benchmarkTicker,
+          "Benchmark ticker",
+        ),
+        selection.benchmarkEntryPrice,
+        benchmarkPrice.close,
       );
 
       const review = calculateOutcomeReview({

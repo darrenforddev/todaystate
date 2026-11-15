@@ -13,6 +13,10 @@ import {
 import type {
   ProviderCompanyIdentity,
 } from "../todayScore/providers/types";
+import {
+  fetchEodhdHistoricalClose,
+  hasEodhdApiToken,
+} from "./eodhdHistoricalClose";
 
 export type HistoricalCloseDirection =
   | "at-or-after"
@@ -94,61 +98,75 @@ export async function fetchHistoricalClose(
   assertValidDate(requestedDate);
 
   const provider = createTwelveDataProvider();
+  let primaryFailure = "TWELVE_DATA_API_KEY is not configured.";
 
-  if (!provider) {
-    throw new Error(
-      "TWELVE_DATA_API_KEY is not configured.",
+  if (provider) {
+    const result = await provider.fetchDataset(
+      identity,
+      "price-history",
+      {
+        priceHistoryOutputSize:
+          calculateOutputSize(requestedDate),
+      },
     );
+
+    if (result.status === "available") {
+      const prices = parsePricePoints(result);
+      const point =
+        direction === "at-or-after"
+          ? pointAtOrAfter(prices, requestedDate)
+          : pointAtOrBefore(prices, requestedDate);
+
+      if (point) {
+        return {
+          requestedDate,
+          marketDate: point.date,
+          close: point.close,
+          companyId: identity.companyId,
+          companyName: identity.companyName,
+          ticker: identity.ticker,
+          exchangeMic: identity.exchangeMic,
+          providerName: provider.name,
+          fetchedAt: new Date().toISOString(),
+        };
+      }
+
+      primaryFailure = `${identity.ticker} has no Twelve Data market close ${direction.replaceAll("-", " ")} ${requestedDate}.`;
+    } else {
+      primaryFailure = `${identity.ticker} historical price is unavailable from Twelve Data: ${result.message}`;
+    }
   }
 
-  const result = await provider.fetchDataset(
-    identity,
-    "price-history",
-    {
-      priceHistoryOutputSize:
-        calculateOutputSize(requestedDate),
-    },
-  );
-
-  if (result.status !== "available") {
-    throw new Error(
-      `${identity.ticker} historical price is unavailable: ${result.message}`,
-    );
+  if (!hasEodhdApiToken()) {
+    throw new Error(`${primaryFailure} EODHD_API_TOKEN is not configured.`);
   }
 
-  const prices = parsePricePoints(result);
+  let fallback;
 
-  const point =
-    direction === "at-or-after"
-      ? pointAtOrAfter(
-          prices,
-          requestedDate,
-        )
-      : pointAtOrBefore(
-          prices,
-          requestedDate,
-        );
-
-  if (!point) {
-    throw new Error(
-      `${identity.ticker} has no market close ${direction.replaceAll(
-        "-",
-        " ",
-      )} ${requestedDate}.`,
+  try {
+    fallback = await fetchEodhdHistoricalClose(
+      identity,
+      requestedDate,
+      direction,
     );
+  } catch (error) {
+    const fallbackFailure =
+      error instanceof Error ? error.message : "EODHD failed unexpectedly.";
+
+    throw new Error(`${primaryFailure} Fallback failed: ${fallbackFailure}`);
   }
 
   return {
     requestedDate,
-    marketDate: point.date,
-    close: point.close,
+    marketDate: fallback.point.date,
+    close: fallback.point.close,
 
     companyId: identity.companyId,
     companyName: identity.companyName,
     ticker: identity.ticker,
     exchangeMic: identity.exchangeMic,
 
-    providerName: provider.name,
+    providerName: fallback.providerName,
     fetchedAt: new Date().toISOString(),
   };
 }

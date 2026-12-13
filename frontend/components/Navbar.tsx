@@ -21,7 +21,9 @@ export default function Navbar() {
           <button className="transition hover:text-white">Learning</button>
         </nav>
 
-        <div className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-300">
+        <a href="/wealth-21t.html" className="text-sm font-semibold text-orange-300 hover:text-white">Wealth Intelligence</a>
+
+        <div className="hidden xl:block rounded-full border border-emerald-400/20 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-300">
           ● System Online
         </div>
       </div>

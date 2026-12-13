@@ -8,9 +8,8 @@ import { calculateMarketState } from "../lib/marketBrain";
 
 import SignalGrid from "../components/SignalGrid";
 import WhyPanel from "../components/WhyPanel";
-import CountdownCard from "../components/CountdownCard";
 import MarketSummaryCard from "../components/MarketSummaryCard";
-import StatusBar from "../components/StatusBar";
+import MarketCommand from "../components/MarketCommand";
 import ThemeCard from "../components/ThemeCard";
 import SectionHeader from "../components/ui/SectionHeader";
 import { themes } from "../data/themes";
@@ -139,7 +138,11 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
   return (
     <main className="min-h-screen bg-[#050b14] text-white">
       <Navbar />
-      <StatusBar />
+      <MarketCommand
+        evidence={macroEvidence}
+        headline={marketState.headline}
+        summary={marketState.summary}
+      />
 
       <div className="mx-auto max-w-[1600px] px-6 py-8">
         <MorningEdition macroEvidence={macroEvidence} />
@@ -335,7 +338,7 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
 
             <div className="text-left lg:text-right">
               <p className="text-sm text-slate-500">Last updated</p>
-              <p className="font-semibold text-slate-300">Live prototype</p>
+              <p className="font-semibold text-slate-300">Prototype</p>
             </div>
           </section>
 
@@ -370,7 +373,7 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
                   </div>
 
                   <span className="text-sm text-cyan-400">
-                    Live model preview
+                    Model preview
                   </span>
                 </div>
 
@@ -409,13 +412,11 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
             </section>
 
             <aside className="space-y-6">
-              <CountdownCard
-                title="Next Major Event"
-                event="US Manufacturing PMI"
-                targetDate="2026-08-03T15:00:00+01:00"
-              />
+              <a href="#market-calendar" className="block rounded-3xl border border-orange-300/30 bg-[#151520] p-6 text-orange-200">
+                Explore the illustrative event calendar ↑
+              </a>
 
-              <article className="rounded-3xl border border-white/5 bg-[#0a1626] p-6">
+              <article id="mc-themes" className="rounded-3xl border border-white/5 bg-[#0a1626] p-6">
                 <p className="text-sm uppercase tracking-widest text-slate-500">
                   Hot Themes
                 </p>
@@ -445,7 +446,7 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
           )}
 
           <footer className="mt-8 flex flex-col justify-between gap-3 border-t border-white/5 py-6 text-xs text-slate-600 sm:flex-row">
-            <p>TodayState Version 0.2 — Command Centre Prototype</p>
+            <p>TodayState 21X · Market Command Centre</p>
             <p>Research and education only — not financial advice</p>
           </footer>
         </div>
@@ -453,3 +454,4 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
     </main>
   );
 }
+

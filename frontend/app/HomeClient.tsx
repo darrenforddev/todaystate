@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import Navbar from "../components/Navbar";
 import BullBearCard from "../components/BullBearCard";
 import { calculateMarketState } from "../lib/marketBrain";
@@ -142,6 +143,27 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
 
       <div className="mx-auto max-w-[1600px] px-6 py-8">
         <MorningEdition macroEvidence={macroEvidence} />
+
+        <Link href="/wealth" className="group mt-8 grid items-center gap-6 rounded-3xl border border-orange-300/25 bg-gradient-to-r from-[#181723] to-[#101c2b] p-6 text-white transition hover:border-orange-300 focus-visible:outline-2 focus-visible:outline-orange-300 md:grid-cols-2 lg:p-8">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-orange-300">Personal wealth · illustration</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight">What reaches your pocket?</h2>
+            <p className="mt-3 max-w-lg text-sm text-slate-300">Compare six withdrawal orders, follow your annual tax bill and see how much could remain for your family.</p>
+            <span className="mt-5 inline-block font-semibold text-orange-300">Explore wealth &amp; tax →</span>
+          </div>
+          <div className="rounded-2xl bg-black/20 p-5">
+            <p className="text-xs uppercase tracking-widest text-slate-300">Monthly example · before tax</p>
+            <p className="mt-2 text-3xl font-semibold">£2,000 <span className="text-sm font-normal text-slate-300">spending target</span></p>
+            <svg viewBox="0 0 400 28" className="my-4 w-full" aria-hidden="true">
+              <rect width="230.2" height="28" rx="4" fill="#83e1ca" />
+              <rect x="232.2" width="167.8" height="28" rx="4" fill="#ff9054" />
+            </svg>
+            <div className="flex flex-wrap justify-between gap-2 text-sm">
+              <span className="text-emerald-200">£1,151 State Pension</span>
+              <span className="text-orange-300">£849 still to fund</span>
+            </div>
+          </div>
+        </Link>
 
         <section className="mt-8 rounded-3xl border border-cyan-400/20 bg-[#0a1626] p-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">

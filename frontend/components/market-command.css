@@ -40,3 +40,25 @@
 @media(max-width:920px){.mc21 .mc-board{grid-template-columns:minmax(0,1fr)}.yc-clocks{grid-template-columns:repeat(2,minmax(0,1fr))}.mc21 .yc-tape button{grid-template-columns:1fr 45%}.yc-tape span{grid-column:1/-1}}
 @media(max-width:610px){.mc21 .yc-clocks button{padding:7px;font-size:13px}.yc-clocks b{font-size:1.4em}.yc-clocks small{font-size:.77em}.yc-tape{gap:4px}.mc21 .yc-tape button{padding:5px;font-size:11px;grid-template-columns:1fr}.yc-tape svg{height:20px}.yc-stocks{grid-template-columns:repeat(2,1fr)}.mc21 .mc-flow{grid-template-columns:40% 40% 20%}.yc-key{gap:6px}.mc21 .mc-hero{align-items:start}.mc21 .mc-head>div{gap:4px}.mc-head button{margin-left:0}.mc21 .mc-head>div span{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.mc21 .yc-stream{animation:none}}
+.mc21{min-width:0;width:100%;box-sizing:border-box}
+.mc21 .yc-clocks{margin:8px 0 4px}.mc21 .yc-clocks small{font-size:.76em}.mc21 .yc-clocks button{padding:.42em .72em}.z-hours,.z-meta{font:12px/1.4 Arial,sans-serif;color:#bdb7cb}.z-hours{margin-bottom:8px}.z-meta{margin-top:8px}
+.mc21 .mc-head{padding-bottom:6px}.mc21 .mc-toolbar{padding-top:8px}.mc21 .yc-tape{margin:6px 0 10px}
+.mc21 .yc-tape button{padding:5px 9px}.mc21 .mc-pane{padding:14px}.mc21 .mc-side{gap:8px;padding:14px}.mc21 .mc-side>strong{font-size:2.2em}
+.mc21 .yc-scroll{margin:10px 0;background:radial-gradient(ellipse at 45% 48%,#272644,#0e1020 72%)}.mc21 .yc-map{max-height:none;min-width:780px}
+.mc21 .yc-map g[role=button]:is(:hover,:focus-visible) .z-target{stroke:#fff;stroke-width:2px}.mc21 .yc-picks{gap:4px}.mc21 .yc-picks button{font-size:.79em;padding:5px 7px}
+.z-macro{display:grid;grid-template-columns:1.45fr .85fr 1fr;gap:5px;font-size:.78em;color:#c6c3d7}.z-macro span{background:#13131f;border-radius:4px;padding:7px}.z-macro b{display:block;font-size:1.13em;color:#ffdbb4;margin-top:3px}
+.z-comment{border-left:2px solid #fe8846;padding:7px 10px;background:#2b2534;font-size:.88em;line-height:1.42}.z-comment small{color:#ffab7b;text-transform:uppercase;letter-spacing:.1em}
+.mc21 .yc-route{padding:5px 8px}
+.mc21.z-full{position:fixed;inset:0;z-index:5000;max-width:none;overflow:auto;height:100dvh;padding:12px 1.2vw;background:#0c0e19}
+.mc21.z-full>:not(.mc-board):not(.z-fullbar){display:none}
+.z-fullbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:0 0 10px;color:#ffb789}
+.mc21.z-full .mc-board{grid-template-columns:minmax(0,1fr) minmax(270px,21%);gap:10px}
+.mc21.z-full .mc-side{align-self:start;overflow:auto;max-height:calc(100dvh - 86px)}
+.mc21.z-full .yc-map{max-height:calc(100dvh - 260px);min-height:325px}
+.mc21.z-full .mc-pane{align-self:start}
+@media(max-width:1050px){.mc21 .mc-board,.mc21.z-full .mc-board{grid-template-columns:minmax(0,1fr)}.mc21 .mc-side{max-height:none}.mc21 .yc-map{min-width:720px}.mc21 .yc-clocks{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.mc21 .yc-clocks small{font-size:10px}.mc21 .yc-clocks span small{display:none}.mc21 .yc-clocks button{padding:5px}.mc21 .yc-clocks b{font-size:1.25em}.mc21 .yc-clocks button>small{grid-column:1/-1}.mc21 .mc-sub{gap:12px}.mc21 .mc-sub button{font-size:12px}.mc21 .mc-pane{padding:10px}.mc21 .yc-tape button{padding:5px}.mc21.z-full .yc-map{min-height:0}.mc21 .yc-map{min-width:760px}}
+.z-summary{display:grid;grid-template-columns:.85fr 1fr 1fr;margin-top:9px;border-block:1px solid #383745;padding:8px 0;gap:8px}.z-summary small{display:block;color:#c1bdcf}.z-summary b{font:normal clamp(17px,1.55vw,32px) Georgia}.z-summary div:nth-child(2) b{color:#80e7ca}.z-summary div:nth-child(3) b{color:#ffaf79}.mc21 .yc-stocks button small{font-size:.73em;color:#f3e9ec}.mc21 .yc-stocks button{gap:3px}.mc21 .yc-map g[role=button]:focus .z-target{stroke:white}.mc21 .yc-map text{font-family:Arial,sans-serif}
+.mc21.z-full .yc-map{max-height:calc(100dvh - 345px)}
+@media(max-width:620px){.z-summary b{font:600 14px Arial}.z-summary small{font-size:11px}.z-summary div{overflow-wrap:anywhere}.mc21 .mc-flow{font-size:11px!important}}
+@media(max-height:880px) and (min-width:1051px){.mc-wide .z-summary{display:none}.mc-wide .mc-side{overflow:auto;max-height:calc(100vh - 240px)}.mc-wide .yc-map{max-height:calc(100vh - 362px)}}

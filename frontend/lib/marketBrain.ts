@@ -1,3 +1,4 @@
+import { currentEvidence, series, utcDay } from "../engine/releasePolicy";
 import type { ConfidenceEvidence } from "../engine/confidence/confidenceEvidence";
 import type { MarketResult } from "../types/market";
 
@@ -36,8 +37,13 @@ function applySignal(
 }
 
 export function calculateMarketState(
-  evidence: ConfidenceEvidence[],
-): MarketResult {
+  rows: ConfidenceEvidence[],
+  asOf = utcDay(),
+): MarketResult | null {
+  const evidence = currentEvidence(rows, asOf);
+  // The fixed-weight score has no calibration for missing inputs.
+  if (evidence.length !== series.length) return null;
+
   let score = 50;
 
   const positiveDrivers: string[] = [];
@@ -70,7 +76,7 @@ export function calculateMarketState(
 
   score += applySignal(
     manufacturing,
-    12,
+    series[0][2],
     `Manufacturing is expanding at ${manufacturing?.current ?? "--"}`,
     `Manufacturing is contracting at ${manufacturing?.current ?? "--"}`,
     positiveDrivers,
@@ -79,7 +85,7 @@ export function calculateMarketState(
 
   score += applySignal(
     services,
-    12,
+    series[1][2],
     `Services are expanding at ${services?.current ?? "--"}`,
     `Services are contracting at ${services?.current ?? "--"}`,
     positiveDrivers,
@@ -88,7 +94,7 @@ export function calculateMarketState(
 
   score += applySignal(
     employment,
-    8,
+    series[2][2],
     "Employment momentum is improving",
     "Employment momentum is weakening",
     positiveDrivers,
@@ -97,7 +103,7 @@ export function calculateMarketState(
 
   score += applySignal(
     inflation,
-    6,
+    series[3][2],
     "Inflation momentum is easing",
     "Inflation momentum is worsening",
     positiveDrivers,
@@ -106,7 +112,7 @@ export function calculateMarketState(
 
   score += applySignal(
     housing,
-    8,
+    series[4][2],
     "Housing activity is improving",
     "Housing activity is weakening",
     positiveDrivers,
@@ -167,7 +173,7 @@ export function calculateMarketState(
     headline = "Economic Momentum Remains Supportive";
 
     summary =
-      "Manufacturing and services remain in expansion.";
+      `${positiveDrivers.length} supportive signals and ${negativeDrivers.length} headwinds.`;
 
     if (employment?.signal === "contradictory") {
       summary += " Employment momentum has weakened.";

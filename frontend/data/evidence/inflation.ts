@@ -3,7 +3,7 @@ export interface InflationRecord {
   releasedAt: string;
 
   cpiYearOverYear: number;
-  previousCpiYearOverYear: number;
+  previousCpiYearOverYear: number | null;
   targetRate: number;
 
   unit: "percent";

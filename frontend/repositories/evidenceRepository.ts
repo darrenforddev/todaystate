@@ -1,3 +1,4 @@
+import { latestRelease, utcDay, maximumAge } from "../engine/releasePolicy";
 import { ismServicesHistory } from "@/data/evidence/ismServices";
 import { ismManufacturingHistory } from "@/data/evidence/ismManufacturing";
 
@@ -5,26 +6,26 @@ export function getISMServicesHistory() {
   return ismServicesHistory;
 }
 
-export function getLatestISMServices() {
-  return ismServicesHistory.at(-1);
+export function getLatestISMServices(asOf = utcDay()) {
+  return latestRelease(ismServicesHistory, asOf);
 }
 
 export function getISMManufacturingHistory() {
   return ismManufacturingHistory;
 }
 
-export function getLatestISMManufacturing() {
-  return ismManufacturingHistory.at(-1);
+export function getLatestISMManufacturing(asOf = utcDay()) {
+  return latestRelease(ismManufacturingHistory, asOf);
 }
 
-export function getManufacturingSummary() {
-  const latest = getLatestISMManufacturing();
+export function getManufacturingSummary(asOf = utcDay()) {
+  const latest = getLatestISMManufacturing(asOf);
 
-  if (!latest) return null;
+  if (!latest || !Number.isFinite(latest.manufacturingPMI) ||
+      !Number.isFinite(latest.previousManufacturingPMI) ||
+      Date.parse(asOf) - Date.parse(latest.releasedAt) > maximumAge * 86400000) return null;
 
-  const change =
-    latest.manufacturingPMI -
-    latest.previousManufacturingPMI;
+  const change = Number((latest.manufacturingPMI - latest.previousManufacturingPMI).toFixed(1));
 
   return {
     value: latest.manufacturingPMI,
@@ -39,14 +40,14 @@ export function getManufacturingSummary() {
     reportPeriod: latest.reportPeriod,
   };
 }
-export function getServicesSummary() {
-  const latest = getLatestISMServices();
+export function getServicesSummary(asOf = utcDay()) {
+  const latest = getLatestISMServices(asOf);
 
-  if (!latest) return null;
+  if (!latest || !Number.isFinite(latest.servicesPMI) ||
+      !Number.isFinite(latest.previousServicesPMI) ||
+      Date.parse(asOf) - Date.parse(latest.releasedAt) > maximumAge * 86400000) return null;
 
-  const change =
-    latest.servicesPMI -
-    latest.previousServicesPMI;
+  const change = Number((latest.servicesPMI - latest.previousServicesPMI).toFixed(1));
 
   return {
     value: latest.servicesPMI,

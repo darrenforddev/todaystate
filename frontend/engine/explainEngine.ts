@@ -51,29 +51,8 @@ function buildConclusion(
     headwindCount,
   } = countSignals(evidenceRecords);
 
-  if (supportiveCount > headwindCount) {
-    return (
-      `Current evidence remains supportive overall, with ` +
-      `${supportiveCount} supportive signals against ` +
-      `${headwindCount} headwinds. Employment momentum and housing ` +
-      `activity require monitoring, while inflation is falling but ` +
-      `remains above target.`
-    );
-  }
-
-  if (headwindCount > supportiveCount) {
-    return (
-      `Current evidence is tilted towards caution, with ` +
-      `${headwindCount} headwinds against ` +
-      `${supportiveCount} supportive signals.`
-    );
-  }
-
-  return (
-    `Current evidence is evenly balanced, with ` +
-    `${supportiveCount} supportive signals and ` +
-    `${headwindCount} headwinds.`
-  );
+  if (!evidenceRecords.length) return "No current comparisons are available.";
+  return `${supportiveCount} supportive signals and ${headwindCount} headwinds across ${evidenceRecords.length} current indicators.`;
 }
 
 export function getMarketExplanation(

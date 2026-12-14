@@ -20,21 +20,12 @@ export function getMorningBrief(
     getMarketExplanation(evidenceRecords);
 
   return {
-    headline: "Expansion Continues",
-
+    headline: explanation.headline,
     summary: explanation.conclusion,
-
-    opportunity: "Industrial Recovery",
-
-    opportunityText:
-      "Manufacturing strength continues to support industrial businesses.",
-
-    risk: "Persistent Inflation",
-
-    riskText:
-      "Inflation remains the principal macroeconomic headwind.",
-
-    focus:
-      "Watch the next CPI release for signs of easing price pressures.",
+    opportunity: "Supportive evidence",
+    opportunityText: explanation.positives[0] ?? "No supportive signals.",
+    risk: "Headwinds",
+    riskText: explanation.negatives[0] ?? "No headwinds identified.",
+    focus: "Check the release dates before interpreting changes.",
   };
 }

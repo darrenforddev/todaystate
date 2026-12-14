@@ -24,11 +24,11 @@ export default function BullBearCard({
         </div>
 
         <div className="rounded-full bg-emerald-400/10 px-3 py-1 text-xs font-bold text-emerald-300">
-          IMPROVING
+          MODEL
         </div>
       </div>
       <div className="mt-10 mb-8 flex justify-center">
-        <ProgressRing value={probability} label="Bull Probability" />
+        <ProgressRing value={probability} label="Weighted score" />
       </div>
 
       <div className="grid grid-cols-2 gap-3">

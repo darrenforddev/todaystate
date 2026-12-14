@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "../components/Navbar";
 import BullBearCard from "../components/BullBearCard";
@@ -16,10 +16,7 @@ import { themes } from "../data/themes";
 import { getDrivers } from "../engine/driverEngine";
 import { getMarketExplanation } from "../engine/explainEngine";
 import MorningEdition from "../components/morning-edition/MorningEdition";
-import {
-  getManufacturingSummary,
-  getServicesSummary,
-} from "../repositories/evidenceRepository";
+import { currentEvidence, reviewEvidence, utcDay, maximumAge } from "../engine/releasePolicy";
 import type { ConfidenceEvidence } from "../engine/confidence/confidenceEvidence";
 import { calculateMacroState } from "../engine/macroState";
 
@@ -67,85 +64,72 @@ function formatEvidenceChange(value: number | undefined, unit?: DisplayUnit) {
 
 interface HomeClientProps {
   macroEvidence: ConfidenceEvidence[];
+  asOf: string;
 }
 
-export default function HomeClient({ macroEvidence }: HomeClientProps) {
+export default function HomeClient({ macroEvidence: snapshot, asOf }: HomeClientProps) {
+  const [day, setDay] = useState(asOf);
+  useEffect(() => {
+    const refresh = () => setDay(utcDay());
+    const timer = window.setInterval(refresh, 60000);
+    const first = window.setTimeout(refresh, 0);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(first);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [asOf]);
+  const audit = reviewEvidence(snapshot, day);
+  const macroEvidence = currentEvidence(snapshot, day);
   const [showWhy, setShowWhy] = useState(false);
   const macroState = calculateMacroState(macroEvidence);
-  const employmentEvidence = macroEvidence.find(
-    (evidence) => evidence.id === "nonfarm-payrolls",
-  );
-
-  const inflationEvidence = macroEvidence.find(
-    (evidence) => evidence.id === "cpi-inflation",
-  );
-
-  const marketState = calculateMarketState(macroEvidence);
-
+  const marketState = calculateMarketState(snapshot, day);
+  const headline = marketState?.headline ?? "Waiting for current evidence";
+  const summary = marketState?.summary ??
+    `${macroEvidence.length} of ${audit.length} comparisons available. The weighted score is withheld until all five are current.`;
   const explanation = getMarketExplanation(macroEvidence);
-
-  const manufacturing = getManufacturingSummary();
-  const services = getServicesSummary();
-  const drivers = getDrivers();
-
-  const marketSignals = [
-    {
-      name: "Manufacturing PMI",
-      value: manufacturing ? manufacturing.value.toFixed(1) : "--",
-      change: manufacturing
-        ? `${manufacturing.change >= 0 ? "▲" : "▼"} ${manufacturing.change.toFixed(1)}`
-        : "--",
-      positive: manufacturing ? manufacturing.change >= 0 : true,
-    },
-    {
-      name: "Services PMI",
-      value: services ? services.value.toFixed(1) : "--",
-      change: services
-        ? `${services.change >= 0 ? "▲" : "▼"} ${services.change.toFixed(1)}`
-        : "--",
-      positive: services ? services.change >= 0 : true,
-    },
-    {
-      name: "Employment",
-      value:
-        employmentEvidence?.direction === "improving"
-          ? "Improving"
-          : employmentEvidence?.direction === "weakening"
-            ? "Weakening"
-            : "Stable",
-      change:
-        employmentEvidence?.change !== undefined
-          ? `${employmentEvidence.change > 0 ? "▲" : "▼"} ${Math.abs(
-              employmentEvidence.change,
-            ).toFixed(0)}k`
-          : "--",
-      positive: employmentEvidence?.signal === "supportive",
-    },
-    {
-      name: "Inflation Pressure",
-      value:
-        (inflationEvidence?.current ?? 0) > 2 ? "Above target" : "At target",
-      change:
-        inflationEvidence?.direction === "improving"
-          ? "▼ Easing"
-          : inflationEvidence?.direction === "weakening"
-            ? "▲ Rising"
-            : "Stable",
-      positive: inflationEvidence?.direction === "improving",
-    },
-  ];
+  const drivers = getDrivers(snapshot, day);
+  const marketSignals = macroEvidence.map(row => ({
+    name: row.name,
+    value: formatEvidenceValue(row.current, row.unit),
+    change: formatEvidenceChange(row.change, row.unit),
+    positive: row.signal === "supportive",
+  }));
 
   return (
     <main className="min-h-screen bg-[#050b14] text-white">
       <Navbar />
       <MarketCommand
         evidence={macroEvidence}
-        headline={marketState.headline}
-        summary={marketState.summary}
+        headline={headline}
+        summary={summary}
       />
 
       <div className="mx-auto max-w-[1600px] px-6 py-8">
-        <MorningEdition macroEvidence={macroEvidence} />
+        <section id="release-status" aria-label="Release status" className="rounded-3xl border border-orange-300/20 bg-[#171623] p-6">
+          <p className="text-sm text-orange-300">22B · US release status · {day} UTC · {maximumAge}-day limit</p>
+          <h2 className="my-3 text-2xl font-bold">
+            {macroEvidence.length} of {audit.length} indicators ready for scoring
+          </h2>
+          {!marketState && <p className="text-slate-300">{summary}</p>}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            {audit.map(({ id, name, row, status }) => (
+              <article key={id} className="rounded-xl border border-white/10 p-4">
+                <h3>{name}</h3>
+                <strong className={status === "Current" ? "text-emerald-300" : "text-orange-300"}>
+                  {status}
+                </strong>
+                {row && <p className="mt-2 text-sm text-slate-300">
+                  {formatEvidenceValue(row.current, row.unit)} · {row.source}<br />
+                  Released {row.observedAt}
+                </p>}
+                {status === "Level only" && <p>Prior reading unavailable</p>}
+              </article>
+            ))}
+          </div>
+        </section>
+        {marketState && <MorningEdition macroEvidence={macroEvidence} />}
 
         <Link href="/wealth" className="group mt-8 grid items-center gap-6 rounded-3xl border border-orange-300/25 bg-gradient-to-r from-[#181723] to-[#101c2b] p-6 text-white transition hover:border-orange-300 focus-visible:outline-2 focus-visible:outline-orange-300 md:grid-cols-2 lg:p-8">
           <div>
@@ -168,11 +152,11 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
           </div>
         </Link>
 
-        <section className="mt-8 rounded-3xl border border-cyan-400/20 bg-[#0a1626] p-8">
+        {macroEvidence.length > 0 && <section className="mt-8 rounded-3xl border border-cyan-400/20 bg-[#0a1626] p-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.25em] text-cyan-400">
-                Where are we today?
+                Current comparisons · {macroEvidence.length} of {audit.length}
               </p>
 
               <h2 className="mt-3 text-4xl font-black text-white">
@@ -324,7 +308,7 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
               );
             })}
           </div>
-        </section>
+        </section>}
 
         <div className="mt-8">
           <section className="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
@@ -337,27 +321,27 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
             </div>
 
             <div className="text-left lg:text-right">
-              <p className="text-sm text-slate-500">Last updated</p>
-              <p className="font-semibold text-slate-300">Prototype</p>
+              <p className="text-sm text-slate-500">Checked on</p>
+              <p className="font-semibold text-slate-300">{day} UTC</p>
             </div>
           </section>
 
           <MarketSummaryCard
-            headline={marketState.headline}
-            summary={marketState.summary}
+            headline={headline}
+            summary={summary}
           />
 
           <section className="grid gap-6 xl:grid-cols-[1.25fr_2fr_1fr]">
-            <BullBearCard
+            {marketState && <BullBearCard
               probability={marketState.probability}
               marketState={marketState.marketState}
               confidence={marketState.confidence}
               confidenceScore={marketState.confidenceScore}
               onExplain={() => setShowWhy(!showWhy)}
               risk={marketState.risk}
-            />
+            />}
 
-            <section className="space-y-6">
+            {marketState && <section className="space-y-6">
               <SignalGrid signals={marketSignals} />
 
               <article className="rounded-3xl border border-white/5 bg-[#0a1626] p-6">
@@ -409,7 +393,7 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
                   ))}
                 </div>
               </article>
-            </section>
+            </section>}
 
             <aside className="space-y-6">
               <a href="#market-calendar" className="block rounded-3xl border border-orange-300/30 bg-[#151520] p-6 text-orange-200">
@@ -418,7 +402,7 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
 
               <article id="mc-themes" className="rounded-3xl border border-white/5 bg-[#0a1626] p-6">
                 <p className="text-sm uppercase tracking-widest text-slate-500">
-                  Hot Themes
+                  Illustrative themes
                 </p>
 
                 <div className="mt-5 space-y-4">
@@ -436,7 +420,7 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
             </aside>
           </section>
 
-          {showWhy && (
+          {marketState && showWhy && (
             <WhyPanel
               probability={marketState.probability}
               positiveDrivers={marketState.positiveDrivers}
@@ -446,7 +430,7 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
           )}
 
           <footer className="mt-8 flex flex-col justify-between gap-3 border-t border-white/5 py-6 text-xs text-slate-600 sm:flex-row">
-            <p>TodayState 21Z · Market Command Centre</p>
+            <p>TodayState 22B · Market Command Centre</p>
             <p>Research and education only — not financial advice</p>
           </footer>
         </div>
@@ -454,4 +438,3 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
     </main>
   );
 }
-

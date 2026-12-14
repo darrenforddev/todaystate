@@ -1,175 +1,57 @@
-import { buildEvidence } from "@/engine/evidence";
-import {
-  convertToConfidenceEvidence,
-} from "@/engine/confidence/confidenceEvidenceAdapter";
-import { calculateMacroState } from "@/engine/macroState";
-import {
-  buildHistoricalPerformance,
-} from "@/engine/outcomes/outcomeEvaluator";
+import { buildEvidence } from "./evidence/evidenceEngine";
+import { convertToConfidenceEvidence } from "./confidence/confidenceEvidenceAdapter";
+import type { ConfidenceEvidence, EvidenceUnit } from "./confidence/confidenceEvidence";
+import { calculateMacroState } from "./macroState";
+import { buildHistoricalPerformance } from "./outcomes/outcomeEvaluator";
+import type { HistoricalOutcome } from "./outcomes/historicalOutcome";
+import { ismManufacturingHistory } from "@/data/evidence/ismManufacturing";
+import { ismServicesHistory } from "@/data/evidence/ismServices";
+import { employmentHistory } from "@/data/evidence/employment";
+import { inflationHistory } from "@/data/evidence/inflation";
+import { housingHistory } from "@/data/evidence/housing";
+import { latestRelease, maximumAge, currentEvidence, utcDay } from "./releasePolicy";
 
-import type {
-  HistoricalOutcome,
-} from "@/engine/outcomes/historicalOutcome";
+// Keep dated levels for the status panel. Only complete, current records may contribute.
+export function buildMacroSnapshot(outcomes: HistoricalOutcome[], asOf = utcDay()) {
+  const rows: ConfidenceEvidence[] = [];
 
-import {
-  ismManufacturingHistory,
-} from "@/data/evidence/ismManufacturing";
-import {
-  ismServicesHistory,
-} from "@/data/evidence/ismServices";
-import {
-  employmentHistory,
-} from "@/data/evidence/employment";
-import {
-  inflationHistory,
-} from "@/data/evidence/inflation";
-import {
-  housingHistory,
-} from "@/data/evidence/housing";
+  function add(
+    id: string, name: string, source: string,
+    row: { releasedAt: string; unit: EvidenceUnit; mbieAssessment: string } | undefined,
+    current?: number, previous?: number | null,
+  ) {
+    if (!row || typeof current !== "number" || !Number.isFinite(current)) return;
+    const metadata = {
+      name, source, sourceType: "primary" as const, supportiveImpact: "positive" as const,
+      observedAt: row.releasedAt, maxAgeDays: maximumAge, unit: row.unit,
+    };
+    if (typeof previous !== "number" || !Number.isFinite(previous)) {
+      rows.push({ id, name, source, current, signal: "neutral", observedAt: row.releasedAt,
+        maxAgeDays: maximumAge, unit: row.unit, sourceType: "primary" });
+      return;
+    }
+    rows.push(convertToConfidenceEvidence(buildEvidence(id, current, previous), {
+      ...metadata, explanation: row.mbieAssessment,
+      historicalPerformance: buildHistoricalPerformance(outcomes, id),
+    }));
+  }
 
-const manufacturing = ismManufacturingHistory[0];
-const services = ismServicesHistory[0];
-const employment = employmentHistory[0];
-const inflation = inflationHistory[0];
-const housing = housingHistory[0];
-
-export function buildMacroEvidence(
-  historicalOutcomes: HistoricalOutcome[],
-) {
-  return [
-    convertToConfidenceEvidence(
-      buildEvidence(
-        "manufacturing-pmi",
-        manufacturing.manufacturingPMI,
-        manufacturing.previousManufacturingPMI,
-      ),
-      {
-        name: "ISM Manufacturing PMI",
-        source: "ISM",
-        sourceType: "primary",
-
-        supportiveImpact: "positive",
-
-        observedAt: manufacturing.releasedAt,
-        maxAgeDays: 35,
-
-        unit: manufacturing.unit,
-        explanation: manufacturing.mbieAssessment,
-
-        historicalPerformance: buildHistoricalPerformance(
-          historicalOutcomes,
-          "manufacturing-pmi",
-        ),
-      },
-    ),
-
-    convertToConfidenceEvidence(
-      buildEvidence(
-        "services-pmi",
-        services.servicesPMI,
-        services.previousServicesPMI,
-      ),
-      {
-        name: "ISM Services PMI",
-        source: "ISM",
-        sourceType: "primary",
-
-        supportiveImpact: "positive",
-
-        observedAt: services.releasedAt,
-        maxAgeDays: 35,
-
-        unit: services.unit,
-        explanation: services.mbieAssessment,
-
-        historicalPerformance: buildHistoricalPerformance(
-          historicalOutcomes,
-          "services-pmi",
-        ),
-      },
-    ),
-
-    convertToConfidenceEvidence(
-      buildEvidence(
-        "nonfarm-payrolls",
-        employment.nonfarmPayrolls,
-        employment.previousNonfarmPayrolls,
-      ),
-      {
-        name: "US Nonfarm Payrolls",
-        source: "BLS",
-        sourceType: "primary",
-
-        supportiveImpact: "positive",
-
-        observedAt: employment.releasedAt,
-        maxAgeDays: 35,
-
-        unit: employment.unit,
-        explanation: employment.mbieAssessment,
-
-        historicalPerformance: buildHistoricalPerformance(
-          historicalOutcomes,
-          "nonfarm-payrolls",
-        ),
-      },
-    ),
-
-    convertToConfidenceEvidence(
-      buildEvidence(
-        "cpi-inflation",
-        inflation.cpiYearOverYear,
-        inflation.previousCpiYearOverYear,
-      ),
-      {
-        name: "US CPI Inflation",
-        source: "BLS",
-        sourceType: "primary",
-
-        supportiveImpact: "positive",
-
-        observedAt: inflation.releasedAt,
-        maxAgeDays: 35,
-
-        unit: inflation.unit,
-        explanation: inflation.mbieAssessment,
-
-        historicalPerformance: buildHistoricalPerformance(
-          historicalOutcomes,
-          "cpi-inflation",
-        ),
-      },
-    ),
-
-    convertToConfidenceEvidence(
-      buildEvidence(
-        "building-permits",
-        housing.buildingPermits,
-        housing.previousBuildingPermits,
-      ),
-      {
-        name: "US Building Permits",
-        source: "US Census Bureau",
-        sourceType: "primary",
-
-        supportiveImpact: "positive",
-
-        observedAt: housing.releasedAt,
-        maxAgeDays: 35,
-
-        unit: housing.unit,
-        explanation: housing.mbieAssessment,
-
-        historicalPerformance: buildHistoricalPerformance(
-          historicalOutcomes,
-          "building-permits",
-        ),
-      },
-    ),
-  ];
+  const m = latestRelease(ismManufacturingHistory, asOf);
+  const s = latestRelease(ismServicesHistory, asOf);
+  const jobs = latestRelease(employmentHistory, asOf);
+  const cpi = latestRelease(inflationHistory, asOf);
+  const permits = latestRelease(housingHistory, asOf);
+  add("manufacturing-pmi", "ISM Manufacturing PMI", "ISM", m, m?.manufacturingPMI, m?.previousManufacturingPMI);
+  add("services-pmi", "ISM Services PMI", "ISM", s, s?.servicesPMI, s?.previousServicesPMI);
+  add("nonfarm-payrolls", "US Nonfarm Payrolls", "BLS", jobs, jobs?.nonfarmPayrolls, jobs?.previousNonfarmPayrolls);
+  add("cpi-inflation", "US CPI Inflation", "BLS", cpi, cpi?.cpiYearOverYear, cpi?.previousCpiYearOverYear);
+  add("building-permits", "US Building Permits", "US Census Bureau", permits, permits?.buildingPermits, permits?.previousBuildingPermits);
+  return rows;
 }
 
-// Temporary compatibility exports while remaining consumers
-// are migrated to the database-backed builder.
+export function buildMacroEvidence(outcomes: HistoricalOutcome[], asOf = utcDay()) {
+  return currentEvidence(buildMacroSnapshot(outcomes, asOf), asOf);
+}
+
 export const macroEvidence = buildMacroEvidence([]);
 export const macroState = calculateMacroState(macroEvidence);

@@ -1,7 +1,6 @@
-import {
-  getManufacturingSummary,
-  getServicesSummary,
-} from "@/repositories/evidenceRepository";
+import { reviewEvidence, utcDay } from "./releasePolicy";
+import type { ConfidenceEvidence } from "./confidence/confidenceEvidence";
+import { buildMacroEvidence } from "./macroEvidence";
 
 export interface Driver {
   name: string;
@@ -10,47 +9,11 @@ export interface Driver {
   positive: boolean;
 }
 
-export function getDrivers(): Driver[] {
-  const manufacturing = getManufacturingSummary();
-  const services = getServicesSummary();
-
-  const drivers: Driver[] = [];
-
-  if (manufacturing) {
-    const score = Math.round(manufacturing.value * 1.5);
-
-    drivers.push({
-      name: "Manufacturing",
-      score,
-      width: `${Math.min(score, 100)}%`,
-      positive: manufacturing.change >= 0,
+export function getDrivers(rows?: ConfidenceEvidence[], asOf = utcDay()): Driver[] {
+  return reviewEvidence(rows ?? buildMacroEvidence([], asOf), asOf)
+    .flatMap(({ name, row, status, weight }) => {
+      if (status !== "Current" || !row || row.signal === "neutral") return [];
+      return [{ name, score: weight, positive: row.signal === "supportive",
+        width: Math.round(weight / 12 * 100) + "%" }];
     });
-  }
-
-  if (services) {
-    const score = Math.round(services.value * 1.5);
-
-    drivers.push({
-      name: "Services",
-      score,
-      width: `${Math.min(score, 100)}%`,
-      positive: services.change >= 0,
-    });
-  }
-
-  drivers.push({
-    name: "Employment",
-    score: 52,
-    width: "52%",
-    positive: true,
-  });
-
-  drivers.push({
-    name: "Inflation",
-    score: 35,
-    width: "35%",
-    positive: false,
-  });
-
-  return drivers;
 }

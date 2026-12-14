@@ -446,7 +446,7 @@ export default function HomeClient({ macroEvidence }: HomeClientProps) {
           )}
 
           <footer className="mt-8 flex flex-col justify-between gap-3 border-t border-white/5 py-6 text-xs text-slate-600 sm:flex-row">
-            <p>TodayState 21Y · Market Command Centre</p>
+            <p>TodayState 21Z · Market Command Centre</p>
             <p>Research and education only — not financial advice</p>
           </footer>
         </div>

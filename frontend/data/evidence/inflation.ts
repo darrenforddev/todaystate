@@ -24,4 +24,13 @@ export const inflationHistory: InflationRecord[] = [
     mbieAssessment:
       "Inflation fell from 4.2% to 3.5%, which reduces price pressure, but it remains 1.5 percentage points above the 2% target.",
   },
+  {
+    reportPeriod: "2026-11",
+    releasedAt: "2026-12-10",
+    cpiYearOverYear: 3.7,
+    previousCpiYearOverYear: null,
+    targetRate: 2,
+    unit: "percent",
+    mbieAssessment: "October annual CPI is unavailable because the October 2025 base is missing.",
+  },
 ];

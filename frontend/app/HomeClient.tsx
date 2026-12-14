@@ -20,6 +20,34 @@ import { currentEvidence, reviewEvidence, utcDay, maximumAge } from "../engine/r
 import type { ConfidenceEvidence } from "../engine/confidence/confidenceEvidence";
 import { calculateMacroState } from "../engine/macroState";
 
+const releases: Record<string, { date: string; period: string; url: string }> = {
+  "manufacturing-pmi": {
+    "date": "2026-12-01",
+    "period": "2026-11",
+    "url": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/pmi/november/"
+  },
+  "services-pmi": {
+    "date": "2026-12-03",
+    "period": "2026-11",
+    "url": "https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/november/"
+  },
+  "nonfarm-payrolls": {
+    "date": "2026-12-04",
+    "period": "2026-11",
+    "url": "https://www.bls.gov/news.release/archives/empsit_12042026.htm"
+  },
+  "cpi-inflation": {
+    "date": "2026-12-10",
+    "period": "2026-11",
+    "url": "https://www.bls.gov/news.release/archives/cpi_12102026.htm"
+  },
+  "building-permits": {
+    "date": "2026-11-18",
+    "period": "2026-10",
+    "url": "https://www.census.gov/construction/nrc/pdf/newresconst_202610.pdf"
+  }
+};
+
 type DisplayUnit = "index" | "thousands" | "percent" | "millions";
 
 function formatEvidenceValue(value: number | undefined, unit?: DisplayUnit) {
@@ -108,7 +136,7 @@ export default function HomeClient({ macroEvidence: snapshot, asOf }: HomeClient
 
       <div className="mx-auto max-w-[1600px] px-6 py-8">
         <section id="release-status" aria-label="Release status" className="rounded-3xl border border-orange-300/20 bg-[#171623] p-6">
-          <p className="text-sm text-orange-300">22B · US release status · {day} UTC · {maximumAge}-day limit</p>
+          <p className="text-sm text-orange-300">22C · US release snapshot · {day} UTC · {maximumAge}-day limit</p>
           <h2 className="my-3 text-2xl font-bold">
             {macroEvidence.length} of {audit.length} indicators ready for scoring
           </h2>
@@ -124,7 +152,22 @@ export default function HomeClient({ macroEvidence: snapshot, asOf }: HomeClient
                   {formatEvidenceValue(row.current, row.unit)} · {row.source}<br />
                   Released {row.observedAt}
                 </p>}
-                {status === "Level only" && <p>Prior reading unavailable</p>}
+                {row && releases[id]?.date === row.observedAt && (
+                  <div className="mt-3 text-sm">
+                    <a className="text-teal-300 underline" href={releases[id].url} target="_blank" rel="noreferrer">
+                      {releases[id].period} {id === "building-permits" ? "preliminary " : ""}release ↗
+                    </a>
+                    {status === "Current" && <p className="mt-2">
+                      Prior {formatEvidenceValue(row.previous, row.unit)}<br />
+                      Change {formatEvidenceChange(row.change, row.unit)}
+                    </p>}
+                  </div>
+                )}
+                {status === "Level only" && (id === "cpi-inflation" && row?.observedAt === "2026-12-10"
+                  ? <a className="mt-2 block text-sm text-orange-200 underline" href="https://www.bls.gov/cpi/notices/2026/12m-changes-202610.htm" target="_blank" rel="noreferrer">
+                      October annual CPI unavailable because the October 2025 base is missing ↗
+                    </a>
+                  : <p>Prior reading unavailable</p>)}
               </article>
             ))}
           </div>

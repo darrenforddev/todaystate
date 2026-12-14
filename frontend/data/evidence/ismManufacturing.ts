@@ -42,4 +42,21 @@ export const ismManufacturingHistory: ISMManufacturingRecord[] = [
     mbieAssessment:
       "Manufacturing strengthened materially in July. The PMI rose from 53.3 to 55.6, with production, new orders and employment all in expansion. Price pressures remain a significant risk, with the Prices Index elevated at 71.1.",
   },
+  {
+    reportPeriod: "2026-11",
+    releasedAt: "2026-12-01",
+    manufacturingPMI: 55.4,
+    previousManufacturingPMI: 55.5,
+    production: 54.8,
+    newOrders: 56.9,
+    employment: 54.2,
+    supplierDeliveries: 60.2,
+    inventories: 51,
+    prices: 70.2,
+    backlog: 53.6,
+    newExportOrders: 52.5,
+    imports: 55.4,
+    unit: "index",
+    mbieAssessment: "Manufacturing expanded slightly more slowly. New orders rose while production growth eased.",
+  },
 ];

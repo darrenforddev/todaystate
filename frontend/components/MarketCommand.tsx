@@ -86,7 +86,7 @@ export default function MarketCommand({evidence,headline,summary,preview=false}:
  const watchKey=selected??0;
  const names=["1 day","1 week","1 month"];
  return <section id="market-command" className={"mc21"+(wide?" mc-wide":"")+(full?" z-full":"")} aria-label="Market command centre" onKeyDown={e=>{if(e.key==="Escape")setWide(false)}}>
- <div className="mc-head"><span><b>22B</b>　 /　 GLOBAL MARKET INTELLIGENCE</span><div><span>{preview?"Offline preview":"Site indicators"} · Prototype</span> {wide&&<button aria-pressed={rotate} onClick={()=>setRotate(!rotate)}>{rotate?"Pause rotation":"Rotate · 15s"}</button>}<button onClick={()=>{setWide(!wide);setRotate(!wide&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)}}>{wide?"Exit TV view":"TV view ↗"}</button></div></div>
+ <div className="mc-head"><span><b>22C</b>　 /　 GLOBAL MARKET INTELLIGENCE</span><div><span>{preview?"Offline preview":"Site indicators"} · Prototype</span> {wide&&<button aria-pressed={rotate} onClick={()=>setRotate(!rotate)}>{rotate?"Pause rotation":"Rotate · 15s"}</button>}<button onClick={()=>{setWide(!wide);setRotate(!wide&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)}}>{wide?"Exit TV view":"TV view ↗"}</button></div></div>
  <Clocks hub={hub} choose={chooseHub}/>
  <div className="mc-hero">
  <div><span className="mc-tag">MBIE　/　Economic evidence</span>

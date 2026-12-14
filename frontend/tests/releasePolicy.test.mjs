@@ -40,3 +40,24 @@ test('no invented comparisons or duplicate votes', () => {
   }
   assert.equal(currentEvidence(rows, '2026-12-15').length, 0);
 });
+
+test('December 2026 snapshot keeps CPI visible without scoring a missing comparison', async () => {
+  const datasets = [
+    ['ismManufacturing', 'manufacturingPMI', 55.4, 55.5],
+    ['ismServices', 'servicesPMI', 55.8, 54.5],
+    ['employment', 'nonfarmPayrolls', -6, 144],
+    ['inflation', 'cpiYearOverYear', 3.7, null],
+    ['housing', 'buildingPermits', 1.295, 1.398],
+  ];
+  const rows = [];
+  for (const [name, key, current, previous] of datasets) {
+    const data = await import('../data/evidence/' + name + '.ts');
+    const row = latestRelease(data[name + 'History'], today);
+    assert.equal(row[key], current);
+    assert.equal(row['previous' + key[0].toUpperCase() + key.slice(1)], previous);
+    rows.push({ id: series[rows.length][0], current, previous, observedAt: row.releasedAt });
+  }
+  assert.equal(releaseStatus(rows[3], today), 'Level only');
+  assert.equal(currentEvidence(rows, today).length, 4);
+  assert.equal(currentEvidence(rows, '2026-12-24').length, 3);
+});

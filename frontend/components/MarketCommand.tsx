@@ -52,7 +52,24 @@ export default function MarketCommand({evidence,headline,summary,preview=false}:
   const timer=rotate?window.setInterval(()=>setTab(t=>sequence[(sequence.indexOf(t)+1)%sequence.length]),15000):undefined;
   return ()=>{window.removeEventListener("keydown",exit);window.clearInterval(timer)}
  },[wide,rotate]);
- function chooseHub(i:number){setHub(i);setTab(4);setRotate(false)}
+ function chooseHub(i:number){setExposure(false);setHub(i);setTab(4);setRotate(false)}
+ const [exposure,setExposure]=useState(false),[full,setFull]=useState(false);
+ useEffect(()=>{
+  if(!full)return;
+  const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setFull(false)};
+  const sync=()=>{if(!document.fullscreenElement)setFull(false)};
+  document.addEventListener("fullscreenchange",sync);
+  const old=document.body.style.overflow;
+  document.body.style.overflow="hidden";
+  window.addEventListener("keydown",close);
+  return ()=>{document.removeEventListener("fullscreenchange",sync);document.body.style.overflow=old;window.removeEventListener("keydown",close)}
+ },[full]);
+ function expand(){
+  setRotate(false);setFull(!full);
+  if(full){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+  else if(!document.fullscreenElement)document.getElementById("market-command")?.requestFullscreen?.().catch(()=>{});
+ }
+ const shared={hub,choose:chooseHub,period,exposure,amounts,markets,values:moves[period],focus,select:setFocus};
  const current=evidence[pick]??evidence[0];
  const pmi=evidence.find(r=>/manufacturing/i.test(r.name));
  const known=typeof pmi?.current==="number"&&typeof pmi.change==="number"&&Number.isFinite(pmi.current)&&Number.isFinite(pmi.change);
@@ -68,8 +85,8 @@ export default function MarketCommand({evidence,headline,summary,preview=false}:
  const basket=amounts.filter(x=>x>0).length;
  const watchKey=selected??0;
  const names=["1 day","1 week","1 month"];
- return <section id="market-command" className={"mc21"+(wide?" mc-wide":"")} aria-label="Market command centre" onKeyDown={e=>{if(e.key==="Escape")setWide(false)}}>
- <div className="mc-head"><span><b>21Y</b>　 /　 GLOBAL MARKET INTELLIGENCE</span><div><span>{preview?"Offline preview":"Site indicators"} · Prototype</span> {wide&&<button aria-pressed={rotate} onClick={()=>setRotate(!rotate)}>{rotate?"Pause rotation":"Rotate · 15s"}</button>}<button onClick={()=>{setWide(!wide);setRotate(!wide&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)}}>{wide?"Exit TV view":"TV view ↗"}</button></div></div>
+ return <section id="market-command" className={"mc21"+(wide?" mc-wide":"")+(full?" z-full":"")} aria-label="Market command centre" onKeyDown={e=>{if(e.key==="Escape")setWide(false)}}>
+ <div className="mc-head"><span><b>21Z</b>　 /　 GLOBAL MARKET INTELLIGENCE</span><div><span>{preview?"Offline preview":"Site indicators"} · Prototype</span> {wide&&<button aria-pressed={rotate} onClick={()=>setRotate(!rotate)}>{rotate?"Pause rotation":"Rotate · 15s"}</button>}<button onClick={()=>{setWide(!wide);setRotate(!wide&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)}}>{wide?"Exit TV view":"TV view ↗"}</button></div></div>
  <Clocks hub={hub} choose={chooseHub}/>
  <div className="mc-hero">
  <div><span className="mc-tag">MBIE　/　Economic evidence</span>
@@ -89,10 +106,11 @@ export default function MarketCommand({evidence,headline,summary,preview=false}:
  <strong>{phase}</strong><span>{known?level.toFixed(1)+" PMI · "+(delta>0?"+":"")+delta.toFixed(1)+" pts":"PMI or change unavailable"}</span>{pmi?.observedAt&&<small>Observed {pmi.observedAt.slice(0,10)}</small>}</div></div>
  <div className="mc-toolbar" id="mc-markets"><div className="mc-actions">{sequence.map(i=><button key={i} aria-pressed={tab===i} onClick={()=>{setRotate(false);setTab(i);if(i===2)setOnly(false)}}>{tabs[i]}</button>)}</div>
  <div className="mc-actions">{names.map((l,i)=><button key={l} aria-pressed={period===i} onClick={()=>{setPeriod(i);setRotate(false)}}>{l}</button>)}</div></div>
- <div className="mc-caption"><b>SIMULATED MARKETS</b>　Example prices, paths, flows and events · Clocks show local time only</div>
+ <div className="mc-caption"><b>SIMULATED MARKETS</b>　Example prices, paths, flows and events · Illustrative macro figures · No live feed</div>
  <Ribbon values={values} select={i=>{setTab(0);setFocus(i);setOnly(false);setRotate(false)}}/>
+ {full&&<div className="z-fullbar"><b>TodayState　/　Simulated markets</b><div className="mc-actions">{names.map((l,i)=><button key={l} aria-pressed={period===i} onClick={()=>setPeriod(i)}>{l}</button>)}</div></div>}
  <div className="mc-board" onClick={()=>setRotate(false)}><div className="mc-pane" key={tab}>
- {tab===4&&<Atlas hub={hub} choose={chooseHub} period={period}/>}
+ {tab===4&&<Atlas {...shared} full={full} expand={expand} toggle={()=>setExposure(!exposure)}/>}
  {tab===5&&<Equities period={period}/>}
  {tab===0&&<><div className="mc-sub"><h3>Global equity returns</h3><button aria-pressed={only} onClick={()=>setOnly(!only)}>{only?"Show all":"★ Watchlist · "+watch.length}</button></div>
  {!indices.length?<p>Choose Show all, select a market and add it to your watchlist.</p>:<div className={"mc-map"+(only?" mc-only":"")}>{indices.map(i=><button key={i} aria-pressed={selected===i} onClick={()=>setFocus(i)} style={{backgroundColor:values[i]>0?"rgba(21,167,130,"+(.2+Math.min(.62,Math.abs(values[i])*.16))+")":"rgba(208,64,70,"+(.23+Math.min(.59,Math.abs(values[i])*.16))+")"}}><span>{watch.includes(i)?"★ ":""}{markets[i]}</span><strong>{signed(values[i])}</strong></button>)}</div>}
@@ -110,12 +128,12 @@ export default function MarketCommand({evidence,headline,summary,preview=false}:
  <div className="mc-amounts">{markets.map((l,i)=><label key={l}>{l}<input type="number" min="0" max="100000000" aria-label={l+" amount in pounds"} value={amounts[i]||""} placeholder="0" onChange={e=>{setRotate(false);const v=Math.min(1e8,Math.max(0,Number(e.target.value)||0));setAmounts(amounts.map((n,j)=>j===i?v:n))}}/></label>)}</div><p>Enter opening values in GBP. No currency conversion, fees or taxes. Edits last until you leave the page.</p></>}
  </div>
  <aside className="mc-side">
- {tab===4?<RouteDetail hub={hub} choose={chooseHub} period={period}/>:tab===5?<Sentiment values={values} flow={flow}/>:tab===1?<><span className="mc-tag">Selected sector</span><h3>{sectors[sec]}</h3><strong style={{color:tone(flow[sec])}}>{flow[sec]>0?"+":"−"}£{Math.abs(flow[sec])}m</strong><p>{(100*Math.abs(flow[sec])/flow.reduce((a,v)=>a+Math.max(0,v),0)).toFixed(1)}% of total {flow[sec]>0?"inflows":"outflows"}.</p><p>Largest inflow · {sectors[flow.indexOf(Math.max(...flow))]}<br/>Largest outflow · {sectors[flow.indexOf(Math.min(...flow))]}</p></>:tab===3?<><span className="mc-tag">Portfolio change</span><strong style={{color:tone(impact)}}>{impact>0?"+":""}{money(impact)}</strong><p>{money(total)} opening · {total?signed(impact/total*100):"No allocation"}</p><h3>{basket} markets held</h3><p>{total?markets[amounts.indexOf(peak)]+" is the largest weight at "+(100*peak/total).toFixed(1)+"%.":"Enter a value to see concentration."}</p></>:<>
+ {tab===4?<RouteDetail {...shared} edit={()=>{if(full)expand();setTab(3)}}/>:tab===5?<Sentiment values={values} flow={flow}/>:tab===1?<><span className="mc-tag">Selected sector</span><h3>{sectors[sec]}</h3><strong style={{color:tone(flow[sec])}}>{flow[sec]>0?"+":"−"}£{Math.abs(flow[sec])}m</strong><p>{(100*Math.abs(flow[sec])/flow.reduce((a,v)=>a+Math.max(0,v),0)).toFixed(1)}% of total {flow[sec]>0?"inflows":"outflows"}.</p><p>Largest inflow · {sectors[flow.indexOf(Math.max(...flow))]}<br/>Largest outflow · {sectors[flow.indexOf(Math.min(...flow))]}</p></>:tab===3?<><span className="mc-tag">Portfolio change</span><strong style={{color:tone(impact)}}>{impact>0?"+":""}{money(impact)}</strong><p>{money(total)} opening · {total?signed(impact/total*100):"No allocation"}</p><h3>{basket} markets held</h3><p>{total?markets[amounts.indexOf(peak)]+" is the largest weight at "+(100*peak/total).toFixed(1)+"%.":"Enter a value to see concentration."}</p></>:<>
  <div className="mc-breadth"><div style={{background:'conic-gradient(#7ee6c8 '+ratio*100+'%, '+(indices.length?'#ff8975':'#474653')+' 0)'}}><b>{indices.length?Math.round(100*ratio)+"%":"—"}</b></div><span>Market breadth<br/><small>{rises} of {indices.length} advancing</small></span></div>
  {selected!==undefined&&<><h3>{markets[selected]}</h3><strong style={{color:tone(values[selected])}}>{signed(values[selected])}</strong>
  {moves.map((r,i)=><div className="mc-detail" key={i}><span>{names[i]}</span><b style={{color:tone(r[selected])}}>{signed(r[selected])}</b></div>)}
  <button onClick={()=>updateWatch(watch.includes(watchKey)?watch.filter(i=>i!==watchKey):[...watch,watchKey])}>{watch.includes(watchKey)?"★ Remove from watchlist":"☆ Add to watchlist"}</button></>}</>}
- <a href={preview?"TodayState_21W.html":"/wealth"}>Wealth &amp; retirement ↗</a></aside></div>
+ {!full&&<a href={preview?"TodayState_21W.html":"/wealth"}>Wealth &amp; retirement ↗</a>}</aside></div>
  <div className="mc-events" id="market-calendar"><div className="mc-sub"><h3>What to watch</h3><small>Illustrative week · no release dates</small></div>
  <div>{events.map(([day,l],i)=><button key={l} aria-pressed={i===event} onClick={()=>setEvent(i)}><span>{day}</span> {l}</button>)}</div><p aria-live="polite">{events[event][2]}</p></div>
  </section>
